@@ -4,7 +4,7 @@ Il server di [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) come Vercel
 con il solo engine cloud. Espone `POST /v1/chat/completions`, `GET /v1/models` e `GET /health`;
 tutto tranne `/health` richiede `Authorization: Bearer <OPENJARVIS_API_KEY>`.
 
-Variabili: vedi `.env.example`. Serve almeno una chiave di provider (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, ...).
+Variabili: vedi `.env.example`. Serve almeno una chiave di provider (`GEMINI_API_KEY` ha un piano gratuito; oppure `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, ...).
 
 ## In locale
 

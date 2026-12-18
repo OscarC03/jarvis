@@ -3,7 +3,7 @@
 ```
 Browser ──► apps/web (Next.js su Vercel)
               │  auth + dati ──► Supabase (Postgres, Auth, RLS)
-              │  /api/chat (server) ──► apps/brain: OpenJarvis su Vercel (FastAPI) ──► Anthropic / OpenAI
+              │  /api/chat (server) ──► apps/brain: OpenJarvis su Vercel (FastAPI) ──► Gemini / Anthropic / OpenAI
 ```
 
 | Pezzo | Dove gira | Ruolo |
@@ -24,5 +24,5 @@ Scelte:
   conversazionale è per utente con RLS.
 - **OpenJarvis su Vercel con modelli cloud.** Vercel non fa girare Ollama e ha disco effimero: `apps/brain`
   usa solo l'engine cloud e non tiene stato. Escludiamo `datasets`/`pyarrow` (servono solo ai benchmark)
-  per stare nel limite di dimensione delle funzioni: ~180 MB invece di ~465 MB.
+  per stare nel limite di dimensione delle funzioni: ~235 MB invece di ~465 MB.
 - **Niente CI/CD per ora**: Vercel fa build e preview dal collegamento Git; la pipeline si decide più avanti.

@@ -5,14 +5,14 @@ description = "Server OpenJarvis (API compatibile OpenAI) come Vercel Function, 
 requires-python = ">=3.12,<3.14"
 dependencies = [
     # OpenJarvis fissato allo stesso commit del submodule vendor/openjarvis.
-    "openjarvis[server,inference-cloud] @ git+https://github.com/open-jarvis/OpenJarvis@efc83dbcf435f1161afdc9f55a20260ba725810f",
+    "openjarvis[server,inference-cloud,inference-google] @ git+https://github.com/open-jarvis/OpenJarvis@efc83dbcf435f1161afdc9f55a20260ba725810f",
     # Usate da OpenJarvis ma arrivano solo tramite `datasets`, che escludiamo qui sotto.
     "pyyaml>=6",
 ]
 
 [tool.uv]
 # Dipendenze di OpenJarvis che servono solo a valutazioni/benchmark e telemetria GPU.
-# Escluderle porta il bundle sotto il limite delle Vercel Functions (~465 MB → ~230 MB).
+# Escluderle porta il bundle sotto il limite delle Vercel Functions (~465 MB → ~235 MB).
 override-dependencies = [
     "datasets; sys_platform == 'never'",
     "pyarrow; sys_platform == 'never'",

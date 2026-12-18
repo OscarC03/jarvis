@@ -24,7 +24,7 @@ from openjarvis.server.app import create_app  # noqa: E402
 logger = logging.getLogger("jarvis.brain")
 
 API_KEY = os.environ.get("OPENJARVIS_API_KEY", "")
-DEFAULT_MODEL = os.environ.get("JARVIS_MODEL", "claude-sonnet-5-5")
+DEFAULT_MODEL = os.environ.get("JARVIS_MODEL", "gemini-3-flash")
 ALLOWED_ORIGINS = [o for o in os.environ.get("JARVIS_ALLOWED_ORIGINS", "").split(",") if o]
 PUBLIC_PATHS = frozenset({"/health"})
 
@@ -38,7 +38,7 @@ def _build():
 
     engine = CloudEngine()
     if not engine.health():
-        logger.warning("CloudEngine senza provider: imposta ANTHROPIC_API_KEY o OPENAI_API_KEY.")
+        logger.warning("CloudEngine senza provider: imposta GEMINI_API_KEY, ANTHROPIC_API_KEY o OPENAI_API_KEY.")
 
     return create_app(
         engine,

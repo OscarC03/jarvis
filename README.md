@@ -46,7 +46,7 @@ Apri http://localhost:3000, accedi con il magic link (in locale le email arrivan
   Le variabili Supabase sono già impostate; `JARVIS_API_URL` e `JARVIS_API_KEY` vanno aggiunte quando il server OpenJarvis è raggiungibile.
 - **Supabase**: progetto `jarvis` (eu-central-1), migration già applicate. Per lavorarci da CLI: `npx supabase link --project-ref bntasshwufkblzxvxbfg`, poi `npm run db:push`.
   In *Auth → URL Configuration* il Site URL e le Redirect URLs devono includere il dominio Vercel.
-- **OpenJarvis**: progetto Vercel `jarvis-brain`, Root Directory `apps/brain`. Serve `ANTHROPIC_API_KEY` (o un'altra chiave di provider) nelle env del progetto.
+- **OpenJarvis**: progetto Vercel `jarvis-brain`, Root Directory `apps/brain`. Serve `GEMINI_API_KEY` (piano gratuito) o un'altra chiave di provider nelle env del progetto.
   Per i modelli locali vedi [apps/server/README.md](apps/server/README.md).
 
 CI/CD non ancora configurata.
