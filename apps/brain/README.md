@@ -21,3 +21,6 @@ uv run --env-file .env uvicorn brain.app:app --port 8000
 - `datasets`, `pyarrow` e `nvidia-ml-py` sono esclusi con `override-dependencies` per restare nel limite
   di dimensione delle funzioni. Se un aggiornamento di OpenJarvis importa uno di questi nel percorso del server,
   il deploy fallisce all'avvio: in quel caso aggiungi la dipendenza mancante in `pyproject.toml`.
+- `POST /v1/audio/speech` (`brain/tts.py`) dà la voce a Jarvis con Gemini TTS, stessa `GEMINI_API_KEY`.
+  Risponde un WAV; con la quota gratuita esaurita restituisce 429 e la web app usa la voce del browser.
+  L'endpoint `/v1/speech/synthesize` di OpenJarvis resta, ma i suoi backend sono a pagamento o troppo pesanti per Vercel.

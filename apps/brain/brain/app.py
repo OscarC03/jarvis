@@ -23,6 +23,8 @@ from openjarvis.engine.cloud import CloudEngine  # noqa: E402
 from openjarvis.intelligence import register_builtin_models  # noqa: E402
 from openjarvis.server.app import create_app  # noqa: E402
 
+from brain.tts import router as tts_router  # noqa: E402
+
 logger = logging.getLogger("jarvis.brain")
 
 API_KEY = os.environ.get("OPENJARVIS_API_KEY", "")
@@ -55,6 +57,7 @@ def _build():
         cors_origins=ALLOWED_ORIGINS,
     )
     app.add_exception_handler(Exception, _provider_error)
+    app.include_router(tts_router)
     return app
 
 
