@@ -6,6 +6,13 @@ tutto tranne `/health` richiede `Authorization: Bearer <OPENJARVIS_API_KEY>`.
 
 Variabili: vedi `.env.example`. Serve almeno una chiave di provider (`GEMINI_API_KEY` ha un piano gratuito; oppure `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, ...).
 
+## Agente e strumenti
+
+Di default le richieste passano dall'agente `orchestrator` di OpenJarvis, che decide da solo quando usare
+`web_search` (You.com keyless con fallback DuckDuckGo, gratis), `calculator` e `think`.
+Si configura con `JARVIS_AGENT`, `JARVIS_TOOLS` e `JARVIS_MAX_TURNS`. Strumenti con accesso a shell o filesystem
+sono esclusi di proposito: la funzione è raggiungibile da Internet.
+
 ## In locale
 
 ```bash
