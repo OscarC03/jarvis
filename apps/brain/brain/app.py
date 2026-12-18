@@ -28,6 +28,9 @@ API_KEY = os.environ.get("OPENJARVIS_API_KEY", "")
 DEFAULT_MODEL = os.environ.get("JARVIS_MODEL", "gemini-3.6-flash")
 ALLOWED_ORIGINS = [o for o in os.environ.get("JARVIS_ALLOWED_ORIGINS", "").split(",") if o]
 PUBLIC_PATHS = frozenset({"/health"})
+# I modelli Gemini 3.x ragionano a livello "high" di default: risposte da 1-2 minuti.
+# Per una chat vocale serve rapidità, quindi abbassiamo il livello (minimal|low|medium|high).
+THINKING_LEVEL = os.environ.get("JARVIS_THINKING_LEVEL", "low").upper()
 
 
 def _build():
@@ -38,6 +41,7 @@ def _build():
     register_builtin_models()
 
     engine = CloudEngine()
+    _limit_gemini_thinking(engine)
     if not engine.health():
         logger.warning("CloudEngine senza provider: imposta GEMINI_API_KEY, ANTHROPIC_API_KEY o OPENAI_API_KEY.")
 
@@ -51,6 +55,34 @@ def _build():
     )
     app.add_exception_handler(Exception, _provider_error)
     return app
+
+
+def _limit_gemini_thinking(engine: CloudEngine) -> None:
+    """Imposta il livello di ragionamento sulle chiamate Gemini.
+
+    OpenJarvis non espone `thinking_config`: avvolgiamo i metodi del client google-genai
+    e lo aggiungiamo alla config di ogni richiesta che non lo specifica già.
+    """
+    client = getattr(engine, "_google_client", None)
+    if client is None:
+        return
+
+    from google.genai import types as genai_types
+
+    level = getattr(genai_types.ThinkingLevel, THINKING_LEVEL, genai_types.ThinkingLevel.LOW)
+    models = client.models
+
+    def with_thinking(fn):
+        def wrapper(*args, **kwargs):
+            config = kwargs.get("config")
+            if config is not None and getattr(config, "thinking_config", None) is None:
+                config.thinking_config = genai_types.ThinkingConfig(thinking_level=level)
+            return fn(*args, **kwargs)
+
+        return wrapper
+
+    models.generate_content = with_thinking(models.generate_content)
+    models.generate_content_stream = with_thinking(models.generate_content_stream)
 
 
 async def _provider_error(request, exc: Exception):

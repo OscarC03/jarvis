@@ -5,6 +5,9 @@ import { systemMessages } from "@/lib/persona";
 
 const HISTORY_LIMIT = 30;
 
+// Il modello può impiegare qualche decina di secondi: margine oltre il default della funzione.
+export const maxDuration = 120;
+
 type Body = { conversationId?: string; message?: string; voice?: boolean };
 
 export async function POST(request: NextRequest) {

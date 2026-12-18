@@ -40,6 +40,8 @@ export function Chat() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ conversationId, message: text, voice: viaVoice }),
+          // Allineato a maxDuration della route: oltre, meglio un errore chiaro che un "failed to fetch".
+          signal: AbortSignal.timeout(115_000),
         });
         const data = (await res.json()) as { conversationId?: string; reply?: string; error?: string };
         if (data.conversationId) setConversationId(data.conversationId);
@@ -48,7 +50,13 @@ export function Chat() {
         setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
         if (speakReplies) speak(reply);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Errore sconosciuto");
+        setError(
+          err instanceof DOMException && err.name === "TimeoutError"
+            ? "Jarvis ci sta mettendo troppo a rispondere. Riprova tra poco."
+            : err instanceof Error
+              ? err.message
+              : "Errore sconosciuto",
+        );
       } finally {
         pendingRef.current = false;
         setPending(false);
