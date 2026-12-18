@@ -9,7 +9,8 @@ Dettagli in [docs/architecture.md](docs/architecture.md).
 
 ```
 apps/web/          Next.js 16 (App Router, TypeScript, Tailwind 4) → Vercel
-apps/server/       docker compose per OpenJarvis + Ollama
+apps/brain/        OpenJarvis come Vercel Function (FastAPI, modelli cloud)
+apps/server/       docker compose per OpenJarvis + Ollama (modelli locali, alternativa)
 supabase/          config CLI, migration e seed
 vendor/openjarvis/ OpenJarvis (git submodule, commit fissato)
 docs/              architettura e note
@@ -45,7 +46,8 @@ Apri http://localhost:3000, accedi con il magic link (in locale le email arrivan
   Le variabili Supabase sono già impostate; `JARVIS_API_URL` e `JARVIS_API_KEY` vanno aggiunte quando il server OpenJarvis è raggiungibile.
 - **Supabase**: progetto `jarvis` (eu-central-1), migration già applicate. Per lavorarci da CLI: `npx supabase link --project-ref bntasshwufkblzxvxbfg`, poi `npm run db:push`.
   In *Auth → URL Configuration* il Site URL e le Redirect URLs devono includere il dominio Vercel.
-- **OpenJarvis**: vedi [apps/server/README.md](apps/server/README.md).
+- **OpenJarvis**: progetto Vercel `jarvis-brain`, Root Directory `apps/brain`. Serve `ANTHROPIC_API_KEY` (o un'altra chiave di provider) nelle env del progetto.
+  Per i modelli locali vedi [apps/server/README.md](apps/server/README.md).
 
 CI/CD non ancora configurata.
 

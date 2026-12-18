@@ -1,0 +1,78 @@
+"""Entrypoint Vercel per il server OpenJarvis.
+
+Versione ridotta di ``jarvis serve``: solo engine cloud (OpenAI, Anthropic, Gemini,
+OpenRouter, in base alle chiavi presenti), niente Ollama, niente scheduler né canali.
+Le Vercel Functions hanno disco effimero, quindi memoria e cronologia stanno su Supabase
+(gestite dalla web app), non qui.
+"""
+
+from __future__ import annotations
+
+import hmac
+import logging
+import os
+
+# Il filesystem è in sola lettura tranne /tmp: OpenJarvis deve scrivere lì config e cache.
+os.environ.setdefault("OPENJARVIS_HOME", "/tmp/openjarvis")
+os.environ.setdefault("HOME", "/tmp")
+
+from openjarvis.core.config import load_config  # noqa: E402
+from openjarvis.engine.cloud import CloudEngine  # noqa: E402
+from openjarvis.intelligence import register_builtin_models  # noqa: E402
+from openjarvis.server.app import create_app  # noqa: E402
+
+logger = logging.getLogger("jarvis.brain")
+
+API_KEY = os.environ.get("OPENJARVIS_API_KEY", "")
+DEFAULT_MODEL = os.environ.get("JARVIS_MODEL", "claude-sonnet-5-5")
+ALLOWED_ORIGINS = [o for o in os.environ.get("JARVIS_ALLOWED_ORIGINS", "").split(",") if o]
+PUBLIC_PATHS = frozenset({"/health"})
+
+
+def _build():
+    if not API_KEY:
+        raise RuntimeError("OPENJARVIS_API_KEY non impostata: il server non parte senza autenticazione.")
+
+    config = load_config()
+    register_builtin_models()
+
+    engine = CloudEngine()
+    if not engine.health():
+        logger.warning("CloudEngine senza provider: imposta ANTHROPIC_API_KEY o OPENAI_API_KEY.")
+
+    return create_app(
+        engine,
+        DEFAULT_MODEL,
+        engine_name="cloud",
+        config=config,
+        api_key=API_KEY,
+        cors_origins=ALLOWED_ORIGINS,
+    )
+
+
+class _RequireBearer:
+    """Controllo di autenticazione indipendente da quello di OpenJarvis.
+
+    OpenJarvis ignora in silenzio gli errori di init del suo AuthMiddleware: qui lo
+    ripetiamo così un server pubblico non può mai restare aperto per errore.
+    """
+
+    def __init__(self, inner, api_key: str):
+        self.inner = inner
+        self.expected = f"Bearer {api_key}".encode()
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"] not in PUBLIC_PATHS and scope.get("method") != "OPTIONS":
+            auth = dict(scope.get("headers") or []).get(b"authorization", b"")
+            if not hmac.compare_digest(auth, self.expected):
+                await send({
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [(b"content-type", b"application/json")],
+                })
+                await send({"type": "http.response.body", "body": b'{"detail":"Unauthorized"}'})
+                return
+        await self.inner(scope, receive, send)
+
+
+app = _RequireBearer(_build(), API_KEY)

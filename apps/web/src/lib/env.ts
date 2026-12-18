@@ -23,5 +23,6 @@ export const supabaseEnv = {
 export const jarvisEnv = {
   apiUrl: () => required("JARVIS_API_URL", process.env.JARVIS_API_URL).replace(/\/+$/, ""),
   apiKey: () => required("JARVIS_API_KEY", process.env.JARVIS_API_KEY),
-  model: () => process.env.JARVIS_MODEL || undefined,
+  // Il server OpenJarvis richiede sempre il campo `model`.
+  model: () => process.env.JARVIS_MODEL || "claude-sonnet-5-5",
 };
