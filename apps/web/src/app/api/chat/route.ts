@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       .select("id")
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    conversationId = data.id as string;
+    conversationId = data.id;
   }
 
   const { error: insertError } = await supabase
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   let reply: Awaited<ReturnType<typeof chatCompletion>>;
   try {
-    reply = await chatCompletion((history as ChatMessage[]).reverse(), request.signal);
+    reply = await chatCompletion(history.reverse() satisfies ChatMessage[], request.signal);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Errore sconosciuto";
     return NextResponse.json({ error: message, conversationId }, { status: 502 });

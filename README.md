@@ -41,9 +41,10 @@ Apri http://localhost:3000, accedi con il magic link (in locale le email arrivan
 
 ## Deploy
 
-- **Vercel**: importa il repo, *Root Directory* `apps/web`, framework Next.js. Variabili: vedi `apps/web/.env.example`.
-- **Supabase**: collega il progetto con l'integrazione Vercel (sincronizza le env), poi `npx supabase link` e `npm run db:push`.
-  In *Auth → URL Configuration* aggiungi il dominio Vercel a Site URL e Redirect URLs.
+- **Vercel**: progetto `jarvis` collegato al repo, Root Directory `apps/web`. Ogni push su `main` va in produzione, ogni branch ha la sua preview.
+  Le variabili Supabase sono già impostate; `JARVIS_API_URL` e `JARVIS_API_KEY` vanno aggiunte quando il server OpenJarvis è raggiungibile.
+- **Supabase**: progetto `jarvis` (eu-central-1), migration già applicate. Per lavorarci da CLI: `npx supabase link --project-ref bntasshwufkblzxvxbfg`, poi `npm run db:push`.
+  In *Auth → URL Configuration* il Site URL e le Redirect URLs devono includere il dominio Vercel.
 - **OpenJarvis**: vedi [apps/server/README.md](apps/server/README.md).
 
 CI/CD non ancora configurata.
