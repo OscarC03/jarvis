@@ -52,11 +52,13 @@ def _genai_client():
     global _client
     if _client is None:
         from google import genai
+        from google.genai import types
 
         key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not key:
             raise HTTPException(status_code=501, detail="GEMINI_API_KEY non impostata")
-        _client = genai.Client(api_key=key)
+        # `speech_config` esiste solo nell'API v1beta: con v1 Gemini risponde 400 "Unknown name speechConfig".
+        _client = genai.Client(api_key=key, http_options=types.HttpOptions(api_version="v1beta"))
     return _client
 
 
