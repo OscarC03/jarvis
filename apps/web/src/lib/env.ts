@@ -24,5 +24,5 @@ export const jarvisEnv = {
   apiUrl: () => required("JARVIS_API_URL", process.env.JARVIS_API_URL).replace(/\/+$/, ""),
   apiKey: () => required("JARVIS_API_KEY", process.env.JARVIS_API_KEY),
   // Il server OpenJarvis richiede sempre il campo `model`.
-  model: () => process.env.JARVIS_MODEL || "gemini-3-flash",
+  model: () => process.env.JARVIS_MODEL || "gemini-3.6-flash",
 };

@@ -16,6 +16,7 @@ import os
 os.environ.setdefault("OPENJARVIS_HOME", "/tmp/openjarvis")
 os.environ.setdefault("HOME", "/tmp")
 
+from fastapi.responses import JSONResponse  # noqa: E402
 from openjarvis.core.config import load_config  # noqa: E402
 from openjarvis.engine.cloud import CloudEngine  # noqa: E402
 from openjarvis.intelligence import register_builtin_models  # noqa: E402
@@ -24,7 +25,7 @@ from openjarvis.server.app import create_app  # noqa: E402
 logger = logging.getLogger("jarvis.brain")
 
 API_KEY = os.environ.get("OPENJARVIS_API_KEY", "")
-DEFAULT_MODEL = os.environ.get("JARVIS_MODEL", "gemini-3-flash")
+DEFAULT_MODEL = os.environ.get("JARVIS_MODEL", "gemini-3.6-flash")
 ALLOWED_ORIGINS = [o for o in os.environ.get("JARVIS_ALLOWED_ORIGINS", "").split(",") if o]
 PUBLIC_PATHS = frozenset({"/health"})
 
@@ -40,7 +41,7 @@ def _build():
     if not engine.health():
         logger.warning("CloudEngine senza provider: imposta GEMINI_API_KEY, ANTHROPIC_API_KEY o OPENAI_API_KEY.")
 
-    return create_app(
+    app = create_app(
         engine,
         DEFAULT_MODEL,
         engine_name="cloud",
@@ -48,6 +49,17 @@ def _build():
         api_key=API_KEY,
         cors_origins=ALLOWED_ORIGINS,
     )
+    app.add_exception_handler(Exception, _provider_error)
+    return app
+
+
+async def _provider_error(request, exc: Exception):
+    """Errori del provider (modello inesistente, quota esaurita, ...).
+
+    Invece di un 500 generico restituiamo un 502 con il messaggio, così la web app lo mostra.
+    """
+    logger.error("Errore non gestito in OpenJarvis: %r", exc)
+    return JSONResponse(status_code=502, content={"detail": f"{type(exc).__name__}: {exc}"[:1000]})
 
 
 class _RequireBearer:
@@ -72,6 +84,7 @@ class _RequireBearer:
                 })
                 await send({"type": "http.response.body", "body": b'{"detail":"Unauthorized"}'})
                 return
+
         await self.inner(scope, receive, send)
 
 

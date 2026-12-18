@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseEnv } from "@/lib/env";
 import type { Database } from "@/lib/supabase/database.types";
@@ -9,6 +10,9 @@ import type { Database } from "@/lib/supabase/database.types";
  * Crearne uno nuovo a ogni richiesta: non va mai condiviso tra richieste.
  */
 export async function createClient() {
+  // Supabase legge Date.now() per la scadenza della sessione: con Cache Components
+  // va segnalato come IO, altrimenti il prerender fallisce.
+  await io();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(supabaseEnv.url(), supabaseEnv.publishableKey(), {
