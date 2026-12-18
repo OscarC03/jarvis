@@ -1,0 +1,24 @@
+{
+  "name": "jarvis",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @jarvis/web",
+    "build": "npm run build -w @jarvis/web",
+    "lint": "npm run lint -w @jarvis/web",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:push": "supabase db push",
+    "db:types": "supabase gen types typescript --local > apps/web/src/lib/supabase/database.types.ts",
+    "jarvis:up": "docker compose -f apps/server/docker-compose.yml up -d --build",
+    "jarvis:down": "docker compose -f apps/server/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "supabase": "3.7.0"
+  }
+}

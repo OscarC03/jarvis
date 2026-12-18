@@ -1,0 +1,1 @@
+-- Dati di esempio per lo sviluppo locale (`supabase db reset`).

@@ -1,0 +1,32 @@
+# dipendenze
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env: si committano solo i .env.example
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel
+
+# Supabase CLI
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# log
+npm-debug.log*
+*.log

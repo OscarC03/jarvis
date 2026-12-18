@@ -1,0 +1,6 @@
+J.A.R.V.I.S
+Copyright 2026 OscarC03
+
+Questo progetto include OpenJarvis (https://github.com/open-jarvis/OpenJarvis)
+come submodule in vendor/openjarvis, distribuito sotto Apache License 2.0
+dai suoi autori ("Open Jarvis Contributors").
