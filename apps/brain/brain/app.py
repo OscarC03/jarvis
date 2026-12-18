@@ -33,6 +33,10 @@ ALLOWED_ORIGINS = [o for o in os.environ.get("JARVIS_ALLOWED_ORIGINS", "").split
 PUBLIC_PATHS = frozenset({"/health"})
 # I modelli Gemini 3.x ragionano a livello "high" di default: risposte da 1-2 minuti.
 # Per una chat vocale serve rapidità, quindi abbassiamo il livello (minimal|low|medium|high).
+# Agente OpenJarvis con strumenti: "orchestrator" (sceglie da solo gli strumenti) o "" per la chat semplice.
+AGENT = os.environ.get("JARVIS_AGENT", "orchestrator")
+AGENT_TOOLS = [t for t in os.environ.get("JARVIS_TOOLS", "web_search,calculator,think").split(",") if t]
+AGENT_MAX_TURNS = int(os.environ.get("JARVIS_MAX_TURNS", "5"))
 THINKING_LEVEL = os.environ.get("JARVIS_THINKING_LEVEL", "minimal").upper()
 
 
@@ -51,6 +55,8 @@ def _build():
     app = create_app(
         engine,
         DEFAULT_MODEL,
+        agent=_build_agent(engine),
+        agent_name=AGENT,
         engine_name="cloud",
         config=config,
         api_key=API_KEY,
@@ -59,6 +65,32 @@ def _build():
     app.add_exception_handler(Exception, _provider_error)
     app.include_router(tts_router)
     return app
+
+
+def _build_agent(engine: CloudEngine):
+    """Agente con strumenti (ricerca web, calcolatrice, ...), come `jarvis serve --agent`.
+
+    Solo strumenti senza stato e senza accesso al filesystem o alla shell: la funzione
+    è pubblica (protetta da Bearer) e il disco di Vercel è effimero.
+    """
+    if not AGENT:
+        return None
+
+    import openjarvis.agents  # noqa: F401  registra gli agenti
+    import openjarvis.tools  # noqa: F401  registra gli strumenti
+    from openjarvis.core.registry import AgentRegistry, ToolRegistry
+    from openjarvis.tools._stubs import BaseTool
+
+    tools = []
+    for name in AGENT_TOOLS:
+        if not ToolRegistry.contains(name):
+            logger.warning("Strumento sconosciuto ignorato: %s", name)
+            continue
+        tool = ToolRegistry.get(name)
+        tools.append(tool() if isinstance(tool, type) and issubclass(tool, BaseTool) else tool)
+
+    agent_cls = AgentRegistry.get(AGENT)
+    return agent_cls(engine, DEFAULT_MODEL, tools=tools, max_turns=AGENT_MAX_TURNS, agent_id=AGENT)
 
 
 def _limit_gemini_thinking(engine: CloudEngine) -> None:
