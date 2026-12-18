@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { chatCompletion, type ChatMessage } from "@/lib/jarvis";
+import { systemMessages } from "@/lib/persona";
 
 const HISTORY_LIMIT = 30;
 
-type Body = { conversationId?: string; message?: string };
+type Body = { conversationId?: string; message?: string; voice?: boolean };
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -46,7 +47,10 @@ export async function POST(request: NextRequest) {
 
   let reply: Awaited<ReturnType<typeof chatCompletion>>;
   try {
-    reply = await chatCompletion(history.reverse() satisfies ChatMessage[], request.signal);
+    reply = await chatCompletion(
+      [...systemMessages({ voice: body.voice === true }), ...(history.reverse() satisfies ChatMessage[])],
+      request.signal,
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : "Errore sconosciuto";
     return NextResponse.json({ error: message, conversationId }, { status: 502 });
