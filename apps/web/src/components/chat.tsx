@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Hud, type HudState } from "@/components/hud";
-import { useSpeechSynthesis } from "@/hooks/use-speech-synthesis";
+import { NEURAL_VOICES, useSpeechSynthesis } from "@/hooks/use-speech-synthesis";
 import { useVoiceInput } from "@/hooks/use-voice-input";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -21,7 +21,7 @@ export function Chat() {
   const listRef = useRef<HTMLOListElement>(null);
 
   const tts = useSpeechSynthesis();
-  const { speak, cancel: cancelSpeech } = tts;
+  const { speak, cancel: cancelSpeech, prime: primeAudio } = tts;
   const pendingRef = useRef(false);
 
   const send = useCallback(
@@ -48,7 +48,7 @@ export function Chat() {
         if (!res.ok) throw new Error(data.error ?? `Errore ${res.status}`);
         const reply = data.reply ?? "";
         setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
-        if (speakReplies) speak(reply);
+        if (speakReplies) void speak(reply);
       } catch (err) {
         setError(
           err instanceof DOMException && err.name === "TimeoutError"
@@ -67,7 +67,7 @@ export function Chat() {
 
   const voice = useVoiceInput({
     onCommand: (text) => void send(text, true),
-    paused: pending || tts.speaking,
+    paused: pending || tts.preparing || tts.speaking,
   });
   const { setWakeEnabled } = voice;
 
@@ -87,6 +87,7 @@ export function Chat() {
     event.preventDefault();
     const text = input;
     setInput("");
+    primeAudio();
     void send(text, false);
   }
 
@@ -97,13 +98,14 @@ export function Chat() {
   }
 
   function toggleWake(enabled: boolean) {
+    primeAudio();
     localStorage.setItem(WAKE_KEY, enabled ? "1" : "0");
     setWakeEnabled(enabled);
   }
 
   const hudState: HudState = tts.speaking
     ? "speaking"
-    : pending
+    : pending || tts.preparing
       ? "thinking"
       : voice.armed
         ? "armed"
@@ -114,11 +116,12 @@ export function Chat() {
             : "idle";
 
   function onHudClick() {
-    if (tts.speaking) return cancelSpeech();
+    primeAudio();
+    if (tts.speaking || tts.preparing) return cancelSpeech();
     if (voice.supported && !pending) voice.togglePushToTalk();
   }
 
-  const hudTitle = tts.speaking
+  const hudTitle = tts.speaking || tts.preparing
     ? "Interrompi"
     : voice.supported
       ? "Parla con Jarvis"
@@ -143,44 +146,78 @@ export function Chat() {
           ) : (
             <span>Per parlare con Jarvis usi Chrome, Edge o Safari.</span>
           )}
-          {tts.supported && (
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={speakReplies}
-                onChange={(e) => toggleSpeak(e.target.checked)}
-                className="accent-cyan-400"
-              />
-              Risposte a voce
-            </label>
-          )}
-          {tts.supported && (
-            <button type="button" onClick={() => setShowSettings((v) => !v)} className="underline hover:text-neutral-200">
-              Voce
-            </button>
-          )}
+          <label className="flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={speakReplies}
+              onChange={(e) => toggleSpeak(e.target.checked)}
+              className="accent-cyan-400"
+            />
+            Risposte a voce
+          </label>
+          <button type="button" onClick={() => setShowSettings((v) => !v)} className="underline hover:text-neutral-200">
+            Voce
+          </button>
         </div>
-        {showSettings && tts.supported && (
-          <div className="flex items-center gap-2 text-xs text-neutral-400">
+        {showSettings && (
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-neutral-400">
             <select
-              value={tts.voice?.voiceURI ?? ""}
-              onChange={(e) => tts.setVoiceURI(e.target.value)}
-              className="max-w-72 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-neutral-200"
+              value={tts.engine === "jarvis" ? `jarvis:${tts.neuralVoice}` : `browser:${tts.voice?.voiceURI ?? ""}`}
+              onChange={(e) => {
+                const [kind, ...rest] = e.target.value.split(":");
+                const id = rest.join(":");
+                if (kind === "jarvis") {
+                  tts.setEngine("jarvis");
+                  tts.setNeuralVoice(id);
+                } else {
+                  tts.setEngine("browser");
+                  if (id) tts.setVoiceURI(id);
+                }
+              }}
+              className="max-w-80 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-neutral-200"
             >
-              {tts.voices.map((v) => (
-                <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name} ({v.lang})
-                </option>
-              ))}
+              <optgroup label="Voce di Jarvis (Gemini)">
+                {NEURAL_VOICES.map((v) => (
+                  <option key={v.id} value={`jarvis:${v.id}`}>
+                    {v.label}
+                  </option>
+                ))}
+              </optgroup>
+              {tts.voices.length > 0 && (
+                <optgroup label="Voci del browser">
+                  {tts.voices.map((v) => (
+                    <option key={v.voiceURI} value={`browser:${v.voiceURI}`}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
+            {tts.engine === "jarvis" && (
+              <label className="flex cursor-pointer items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={tts.effects}
+                  onChange={(e) => tts.setEffects(e.target.checked)}
+                  className="accent-cyan-400"
+                />
+                Effetto IA
+              </label>
+            )}
             <button
               type="button"
-              onClick={() => speak("Buongiorno, signore. Tutti i sistemi sono operativi.")}
+              onClick={() => {
+                primeAudio();
+                void speak("Buongiorno, signore. Tutti i sistemi sono operativi e il caffè, temo, è ancora a suo carico.");
+              }}
               className="rounded border border-neutral-700 px-2 py-1 hover:border-cyan-400"
             >
               Prova
             </button>
           </div>
+        )}
+        {tts.engine === "jarvis" && tts.fallbackReason && (
+          <p className="text-xs text-amber-400/80">Uso la voce del browser: {tts.fallbackReason}.</p>
         )}
         {voice.error && <p className="text-xs text-red-400">{voice.error}</p>}
       </section>
@@ -219,6 +256,7 @@ export function Chat() {
             type="button"
             onClick={() => {
               cancelSpeech();
+              primeAudio();
               voice.togglePushToTalk();
             }}
             disabled={pending}
