@@ -11,6 +11,7 @@ from __future__ import annotations
 import hmac
 import logging
 import os
+import time
 
 # Il filesystem è in sola lettura tranne /tmp: OpenJarvis deve scrivere lì config e cache.
 os.environ.setdefault("OPENJARVIS_HOME", "/tmp/openjarvis")
@@ -25,12 +26,12 @@ from openjarvis.server.app import create_app  # noqa: E402
 logger = logging.getLogger("jarvis.brain")
 
 API_KEY = os.environ.get("OPENJARVIS_API_KEY", "")
-DEFAULT_MODEL = os.environ.get("JARVIS_MODEL", "gemini-3.6-flash")
+DEFAULT_MODEL = os.environ.get("JARVIS_MODEL", "gemini-3.5-flash-lite")
 ALLOWED_ORIGINS = [o for o in os.environ.get("JARVIS_ALLOWED_ORIGINS", "").split(",") if o]
 PUBLIC_PATHS = frozenset({"/health"})
 # I modelli Gemini 3.x ragionano a livello "high" di default: risposte da 1-2 minuti.
 # Per una chat vocale serve rapidità, quindi abbassiamo il livello (minimal|low|medium|high).
-THINKING_LEVEL = os.environ.get("JARVIS_THINKING_LEVEL", "low").upper()
+THINKING_LEVEL = os.environ.get("JARVIS_THINKING_LEVEL", "minimal").upper()
 
 
 def _build():
@@ -77,7 +78,14 @@ def _limit_gemini_thinking(engine: CloudEngine) -> None:
             config = kwargs.get("config")
             if config is not None and getattr(config, "thinking_config", None) is None:
                 config.thinking_config = genai_types.ThinkingConfig(thinking_level=level)
-            return fn(*args, **kwargs)
+            started = time.monotonic()
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                logger.warning(
+                    "Gemini %s: %.1fs (thinking=%s)",
+                    kwargs.get("model"), time.monotonic() - started, level.value,
+                )
 
         return wrapper
 
